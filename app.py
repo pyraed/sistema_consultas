@@ -240,7 +240,7 @@ def calcular_membresia(entidad: str, reparticion: str, monto: float) -> tuple:
     ent, rep = entidad.lower(), reparticion.lower()
     if ent == "aamas":
         if rep == "policia":
-            return 8_829, 13_244, 12_040, 9_754
+            return 8_930, 16_102, 14_638, 9_900
         elif rep in ("spb", "ips"):
             return 8_932, 13_244, 12_040, 9_867
         elif rep == "educacion":
@@ -1029,7 +1029,7 @@ def calcular():
     farmacia    = aplicar_farmacia(entidad, monto, farmacia)
     valor_cuota = calcular_cuota(monto, cuotas)
     if request.form.get("alt", "0") == "1":
-        valor_cuota = 22_073 if reparticion.lower() == "policia" else 22_176
+        valor_cuota = 25_032 if reparticion.lower() == "policia" else 22_176
     cuota_total = calcular_total(entidad, monto, valor_cuota,
                                  cuota_social, medico, farmacia, membresia)
 
@@ -1040,7 +1040,7 @@ def calcular():
     link_firma_manual = link_formulario + "&firma=manual"
 
     # Valor cuota oferta alternativa según repartición
-    valor_cuota_alt = 22_073 if reparticion.lower() == "policia" else 22_176
+    valor_cuota_alt = 25_032 if reparticion.lower() == "policia" else 22_176
 
     return render_template(
         "resultado.html",
@@ -1087,7 +1087,7 @@ def guardar_formulario():
 
     valor_cuota = calcular_cuota(monto, cuotas)
     if request.form.get("alt", "0") == "1":
-        valor_cuota = 22_073 if reparticion.lower() == "policia" else 22_176
+        valor_cuota = 25_032 if reparticion.lower() == "policia" else 22_176
     cuota_social, medico, farmacia, membresia = calcular_membresia(entidad, reparticion, monto)
     farmacia = aplicar_farmacia(entidad, monto, farmacia)
 
@@ -1169,7 +1169,7 @@ def enviar_firma():
 
     valor_cuota = calcular_cuota(monto, cuotas)
     if alt == "1":
-        valor_cuota = 22_073 if reparticion == "policia" else 22_176
+        valor_cuota = 25_032 if reparticion == "policia" else 22_176
     cuota_social, medico, farmacia, membresia = calcular_membresia(entidad, reparticion, monto)
     farmacia = aplicar_farmacia(entidad, monto, farmacia)
 
@@ -1237,7 +1237,7 @@ def generar_pdf_final():
     cuotas       = int(request.form["cuotas"])
     valor_cuota  = float(request.form["valor_cuota"])
     if request.form.get("alt", "0") == "1":
-        valor_cuota = 22_073 if reparticion.lower() == "policia" else 22_176
+        valor_cuota = 25_032 if reparticion.lower() == "policia" else 22_176
     cuota_social = float(request.form["cuota_social"])
     medico       = float(request.form["medico"])
     farmacia     = float(request.form["farmacia"])
