@@ -242,12 +242,14 @@ def calcular_membresia(entidad: str, reparticion: str, monto: float) -> tuple:
         if rep == "policia":
             return 8_930, 16_102, 14_638, 9_900
         elif rep in ("spb", "ips"):
-            return 8_932, 13_244, 12_040, 9_867
+            return 10_100, 14_950, 13_600, 11_150
         elif rep == "educacion":
-            return 8_932, 9_998, 9_998, 6_000
+            return 10_094, 11_298, 11_298, 6_780
         return 0, 0, 0, 0
     elif ent == "quantum":
-        return 9_594, 9_850, 9_700, 6_000
+        if rep == "policia":
+            return 24_500, 0, 0, 15_500
+        return 10_842, 11_131, 10_961, 6_780
     return 0, 0, 0, 0
 
 
