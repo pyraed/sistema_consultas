@@ -119,6 +119,36 @@ BASE_URL = "https://www.sistemagestionaamas.com.ar"
 API_WAPI_URL = "https://api.wapifirma.com/api/v2/documentSet"
 API_KEY_WAPI = os.environ.get("WAPI_API_KEY", "hRRtFtWQDiGGQgxE7s3ZRpWnVGBgARvb")
 
+CUPOS_API_URL = os.environ.get("CUPOS_API_URL", "https://web-production-a372eff1.up.railway.app")
+CUPOS_FIRMA_KEY = os.environ.get("CUPOS_FIRMA_KEY", "")
+
+
+def _enviar_docs_cupos(rid, dni_frente_path, dni_dorso_path, datero_pdf_path):
+    """Envía documentos capturados al sistema de cupos v3."""
+    if not rid or not CUPOS_FIRMA_KEY:
+        return
+    try:
+        files = {}
+        if dni_frente_path and os.path.exists(dni_frente_path):
+            files["dni_frente"] = ("dni_frente.jpg", open(dni_frente_path, "rb"), "image/jpeg")
+        if dni_dorso_path and os.path.exists(dni_dorso_path):
+            files["dni_dorso"] = ("dni_dorso.jpg", open(dni_dorso_path, "rb"), "image/jpeg")
+        if datero_pdf_path and os.path.exists(datero_pdf_path):
+            files["datero_firmado"] = ("datero_firmado.pdf", open(datero_pdf_path, "rb"), "application/pdf")
+        if not files:
+            return
+        url = f"{CUPOS_API_URL}/api/firma-callback/{rid}"
+        resp = http_requests.post(url, files=files, headers={"X-API-Key": CUPOS_FIRMA_KEY}, timeout=30)
+        app.logger.info(f"Callback cupos rid={rid}: {resp.status_code} {resp.text[:200]}")
+    except Exception as e:
+        app.logger.error(f"Error callback cupos rid={rid}: {e}")
+    finally:
+        for f in files.values():
+            try:
+                f[1].close()
+            except Exception:
+                pass
+
 
 def formatear_telefono(tel: str) -> str:
     tel = ''.join(filter(str.isdigit, tel))
@@ -1078,6 +1108,7 @@ def formulario():
         cuotas=request.args.get("cuotas"),
         alt=request.args.get("alt", "0"),
         firma=request.args.get("firma", "wapi"),
+        rid=request.args.get("rid", ""),
     )
 
 
@@ -1163,6 +1194,7 @@ def guardar_formulario():
         ref2_tel=datos["ref2_tel"],
         ref2_relacion=datos["ref2_relacion"],
         alt=request.form.get("alt", "0"),
+        rid=request.form.get("rid", ""),
     )
 
 
@@ -1177,6 +1209,7 @@ def enviar_firma():
     monto       = float(request.form["monto"])
     cuotas      = int(request.form["cuotas"])
     alt         = request.form.get("alt", "0")
+    rid         = request.form.get("rid", "").strip()
 
     valor_cuota = calcular_cuota(monto, cuotas)
     if alt == "1":
@@ -1240,7 +1273,9 @@ def enviar_firma():
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
-    return jsonify({"link_firma": link, "queued": queued})
+    if rid:
+        app.logger.info(f"WapiFirma: rid={rid} dni={datos['dni']} link={link}")
+    return jsonify({"link_firma": link, "queued": queued, "rid": rid})
 
 
 @app.route("/generar_pdf_final", methods=["POST"])
@@ -1336,8 +1371,18 @@ def generar_pdf_final():
 
     os.makedirs("static", exist_ok=True)
     filename = f"contrato_{entidad}_{int(time.time())}.pdf"
-    with open(f"static/{filename}", "wb") as f:
+    filepath = f"static/{filename}"
+    with open(filepath, "wb") as f:
         final_writer.write(f)
+
+    rid = request.form.get("rid", "").strip()
+    if rid:
+        _enviar_docs_cupos(
+            rid,
+            dni_frente_path=datos.get("ruta_frente"),
+            dni_dorso_path=datos.get("ruta_dorso"),
+            datero_pdf_path=filepath,
+        )
 
     return render_template("descargar.html", archivo=filename)
 
