@@ -159,7 +159,7 @@ def formatear_telefono(tel: str) -> str:
     return tel
 
 
-def enviar_a_firma(pdf_bytes: bytes, nombre: str, dni: str, telefono: str, rid: str = "") -> str:
+def enviar_a_firma(pdf_bytes: bytes, nombre: str, dni: str, telefono: str, rid: str = "", datos_form: dict = None) -> str:
     pdf_base64 = base64.b64encode(pdf_bytes).decode("utf-8")
     payload = {
         "document": pdf_base64,
@@ -179,7 +179,10 @@ def enviar_a_firma(pdf_bytes: bytes, nombre: str, dni: str, telefono: str, rid: 
     if rid and CUPOS_FIRMA_KEY:
         payload["webhook_url"] = f"{CUPOS_API_URL}/api/wapi-webhook"
         payload["webhook_key"] = {"key": CUPOS_FIRMA_KEY}
-        payload["custom_parameters"] = {"rid": rid, "secret": CUPOS_FIRMA_KEY}
+        cp = {"rid": rid, "secret": CUPOS_FIRMA_KEY}
+        if datos_form:
+            cp["datos_datero"] = datos_form
+        payload["custom_parameters"] = cp
     headers = {
         "x-api-key": API_KEY_WAPI,
         "Content-Type": "application/json",
@@ -1273,7 +1276,7 @@ def enviar_firma():
 
     telefono_wapi = formatear_telefono(datos["telefono"])
     try:
-        link, queued = enviar_a_firma(pdf_bytes, datos["nombre"], datos["dni"], telefono_wapi, rid=rid)
+        link, queued = enviar_a_firma(pdf_bytes, datos["nombre"], datos["dni"], telefono_wapi, rid=rid, datos_form=datos)
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
