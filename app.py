@@ -179,7 +179,7 @@ def enviar_a_firma(pdf_bytes: bytes, nombre: str, dni: str, telefono: str, rid: 
     if rid and CUPOS_FIRMA_KEY:
         payload["webhook_url"] = f"{CUPOS_API_URL}/api/wapi-webhook"
         payload["webhook_key"] = {"key": CUPOS_FIRMA_KEY}
-        payload["custom_parameters"] = {"rid": rid}
+        payload["custom_parameters"] = {"rid": rid, "secret": CUPOS_FIRMA_KEY}
     headers = {
         "x-api-key": API_KEY_WAPI,
         "Content-Type": "application/json",
